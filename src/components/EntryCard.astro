@@ -1,0 +1,70 @@
+---
+import type { Entry } from "../lib/types";
+import { formatNumber, pluralize } from "../lib/format";
+import CategoryBadge from "./CategoryBadge.astro";
+
+interface Props {
+  entry: Entry;
+  compact?: boolean;
+}
+
+const { entry, compact = false } = Astro.props;
+
+const searchText = [
+  entry.name,
+  entry.slug,
+  entry.title,
+  entry.displayTitle,
+  entry.description,
+  entry.categoryLabel,
+  entry.useCase,
+  entry.vulnClass ?? "",
+  entry.sources.join(" "),
+  ...entry.files.map((file) => file.path),
+]
+  .join(" ")
+  .toLowerCase();
+---
+
+<article
+  class:list={["entry-card", `entry-card--${entry.type}`, compact && "entry-card--compact"]}
+  data-entry-card
+  data-category={entry.category}
+  data-type={entry.type}
+  data-search={searchText}
+>
+  <a class="entry-card__link" href={entry.type === "skill" ? `/skills/${entry.slug}/` : `/commands/${entry.slug}/`}>
+    <div class="entry-card__top">
+      <span class="entry-card__badges">
+        <CategoryBadge category={entry.category} label={entry.categoryLabel} />
+        <span class={`type-badge type-badge--${entry.type}`}>
+          {entry.type === "skill" ? "skill" : "command"}
+        </span>
+      </span>
+      <span class="entry-card__invocation">
+        {entry.type === "skill" && entry.reportCount !== null && entry.reportCount > 0
+          ? `${entry.reportCount} reports`
+          : entry.vulnClass
+            ? "class guide"
+            : entry.fileCount > 1
+              ? `${pluralize(entry.fileCount, "file")}`
+              : entry.type === "command"
+                ? "workflow"
+                : "skill.md"}
+      </span>
+    </div>
+    <h3 class="entry-card__title">{entry.name}</h3>
+    <p class="entry-card__desc">{entry.useCase || entry.description}</p>
+    <div class="entry-card__meta">
+      <span>{formatNumber(entry.wordCount)} words</span>
+      <span aria-hidden="true">·</span>
+      <span>{entry.categoryLabel}</span>
+      {entry.guide && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span>report library</span>
+        </>
+      )}
+    </div>
+  </a>
+</article>

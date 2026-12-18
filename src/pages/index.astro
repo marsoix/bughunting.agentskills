@@ -1,0 +1,474 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import EntryCard from "../components/EntryCard.astro";
+import { categories, commands, entries, featuredSkill, siteMeta, skills } from "../lib/data";
+import { buildSiteFaq } from "../lib/faq";
+import { compactNumber, formatNumber, pluralize } from "../lib/format";
+
+const site = Astro.site ?? new URL("https://security.agentskillsmd.online");
+const title = `Security Skills Directory · ${siteMeta.skillCount} agent skills for bug hunting & red-team work`;
+const description =
+  `Browse ${siteMeta.skillCount} security and bug-hunting agent skills and ${siteMeta.commandCount} slash commands across web, identity, cloud, recon and exploit research domains. Read the guides, copy the markdown.`;
+
+const faq = buildSiteFaq(siteMeta.skillCount, siteMeta.commandCount, siteMeta.vulnClassCount);
+
+const jsonLd: Record<string, unknown>[] = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Security Skills Directory",
+    alternateName: "security.agentskillsmd.online",
+    url: site.href,
+    description,
+    inLanguage: "en-US",
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${site.href}?q={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Security and bug-hunting agent skills",
+    numberOfItems: entries.length,
+    itemListElement: entries.map((entry, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: entry.name,
+      description: entry.description,
+      url: new URL(entry.type === "skill" ? `/skills/${entry.slug}/` : `/commands/${entry.slug}/`, site).href,
+    })),
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <section class="hero">
+    <div class="wrap hero__grid">
+      <div class="hero__copy">
+        <p class="eyebrow">
+          <span class="eyebrow__rule" aria-hidden="true"></span>
+          Security skills directory
+        </p>
+        <h1 class="hero__title">
+          The working library for <em>hunting agents.</em>
+        </h1>
+        <p class="hero__lede">
+          Focused agent skills for bug bounty and authorized red-team work: {siteMeta.vulnClassCount}{" "}
+          vulnerability classes with cited report libraries, enterprise identity and cloud attack
+          matrices, recon methodology, and the triage discipline that makes findings stick. Search
+          the index, read the guide, copy the markdown.
+        </p>
+        <div class="hero__actions">
+          <a class="btn btn--primary btn--lg" href="#directory">
+            Browse the directory
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path d="M3 8h10m0 0-4-4m4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </a>
+          <a class="btn btn--ghost btn--lg" href="#domains">Explore domains</a>
+        </div>
+        <dl class="hero__stats">
+          <div>
+            <dt>Skills</dt>
+            <dd>{siteMeta.skillCount}</dd>
+          </div>
+          <div>
+            <dt>Commands</dt>
+            <dd>{siteMeta.commandCount}</dd>
+          </div>
+          <div>
+            <dt>Vulnerability classes</dt>
+            <dd>{siteMeta.vulnClassCount}</dd>
+          </div>
+          <div>
+            <dt>Cited reports</dt>
+            <dd>{formatNumber(siteMeta.citedReportCount)}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <aside class="hero-panel" aria-label={`Featured skill: ${featuredSkill.name}`}>
+        <div class="hero-panel__head">
+          <span class="hero-panel__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="hero-panel__path">skills/{featuredSkill.category}/{featuredSkill.slug}</span>
+        </div>
+        <div class="hero-panel__body">
+          <p class="hero-panel__cmd"><span aria-hidden="true">$</span> {featuredSkill.name}</p>
+          <p class="hero-panel__desc">{featuredSkill.useCase}</p>
+          <div class="hero-panel__tags">
+            <span>{featuredSkill.categoryLabel}</span>
+            <span>{pluralize(featuredSkill.reportCount ?? 0, "cited report")}</span>
+            <span>{compactNumber(featuredSkill.wordCount)} words</span>
+          </div>
+        </div>
+        <div class="hero-panel__foot">
+          <span>authorized-scope workflow</span>
+          <a href={`/skills/${featuredSkill.slug}/`}>Open skill <span aria-hidden="true">→</span></a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="directory" id="directory" data-directory>
+    <div class="wrap">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Directory</p>
+          <h2>Every entry, one place</h2>
+        </div>
+        <p class="section-heading__note">
+          Filter by domain or entry type, or search across names, classes and bundled files.
+        </p>
+      </div>
+
+      <div class="toolbar">
+        <div class="search">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.6"></circle>
+            <path d="m13.5 13.5 3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+          </svg>
+          <input
+            type="search"
+            placeholder="Search skills, commands, vulnerability classes..."
+            aria-label="Search the directory"
+            autocomplete="off"
+            spellcheck="false"
+            data-search-input
+          />
+          <kbd aria-hidden="true">/</kbd>
+        </div>
+
+        <div class="filter-row" role="group" aria-label="Filter by entry type">
+          <button class="chip is-active" type="button" data-filter-type="all" aria-pressed="true">
+            All types <span>{entries.length}</span>
+          </button>
+          <button class="chip" type="button" data-filter-type="skill" aria-pressed="false">
+            Skills <span>{skills.length}</span>
+          </button>
+          <button class="chip" type="button" data-filter-type="command" aria-pressed="false">
+            Commands <span>{commands.length}</span>
+          </button>
+        </div>
+
+        <div class="filter-row" role="group" aria-label="Filter by domain">
+          <button class="chip is-active" type="button" data-filter-category="all" aria-pressed="true">
+            All domains <span>{entries.length}</span>
+          </button>
+          {
+            categories.map((category) => (
+              <button
+                class="chip"
+                type="button"
+                data-filter-category={category.id}
+                aria-pressed="false"
+              >
+                {category.label} <span>{category.count}</span>
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="results-bar">
+        <p class="results-count" aria-live="polite" data-result-count>
+          {pluralize(entries.length, "entry")}
+        </p>
+        <p class="results-hint">
+          {formatNumber(siteMeta.totalFiles)} bundled files ·{" "}
+          <span>{compactNumber(siteMeta.totalWords)} words indexed</span>
+        </p>
+      </div>
+
+      <div class="entry-grid" data-entry-grid>
+        {entries.map((entry) => <EntryCard entry={entry} />)}
+      </div>
+
+      <div class="empty-state" data-empty-state hidden>
+        <p class="empty-state__title">No entries match that search.</p>
+        <p class="empty-state__body">Try a broader term, or clear the filters and start again.</p>
+        <button class="btn btn--ghost" type="button" data-clear-filters>Clear filters</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="domains" id="domains">
+    <div class="wrap">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Domains</p>
+          <h2>Eight fields, one index</h2>
+        </div>
+        <p class="section-heading__note">
+          Each domain has its own hub with the full entry list, so you can go straight to the corner
+          of the attack surface you care about.
+        </p>
+      </div>
+      <div class="category-grid">
+        {
+          categories.map((category) => (
+            <a
+              class="category-card"
+              href={`/category/${category.id}/`}
+              style={`--cat-accent: ${category.accent}`}
+            >
+              <span class="category-card__top">
+                <span class="category-card__dot" aria-hidden="true"></span>
+                <span class="category-card__count">{category.count} entries</span>
+              </span>
+              <span class="category-card__label">{category.label}</span>
+              <span class="category-card__blurb">{category.blurb}</span>
+              <span class="category-card__cta">Browse domain <span aria-hidden="true">→</span></span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="commands-strip" id="commands">
+    <div class="wrap">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Workflows</p>
+          <h2>Slash commands for the whole engagement</h2>
+        </div>
+        <p class="section-heading__note">
+          {siteMeta.commandCount} commands cover the loop: scope, recon, hunt, validate, chain,
+          report - and the memory to pick an engagement back up.
+        </p>
+      </div>
+      <div class="command-grid">
+        {
+          commands.map((command) => (
+            <a class="command-card" href={`/commands/${command.slug}/`}>
+              <span class="command-card__name">{command.name}</span>
+              <span class="command-card__desc">{command.useCase}</span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="how">
+    <div class="wrap">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">How it works</p>
+          <h2>From index to agent in three steps</h2>
+        </div>
+      </div>
+      <ol class="how__grid">
+        <li class="how-card">
+          <span class="how-card__num">01</span>
+          <h3>Find the entry that fits</h3>
+          <p>Search by vulnerability class or filter by domain: web and API, identity, cloud, recon, exploit research or the workflow around them.</p>
+        </li>
+        <li class="how-card">
+          <span class="how-card__num">02</span>
+          <h3>Read the guide</h3>
+          <p>Each page pairs the cited report library with the full skill definition, a snapshot and an FAQ - including the authorized-scope frame it assumes.</p>
+        </li>
+        <li class="how-card">
+          <span class="how-card__num">03</span>
+          <h3>Copy or download</h3>
+          <p>One click copies the raw markdown, or downloads it as a .md file ready for your agent's skills directory.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="corpus" id="corpus">
+    <div class="wrap">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">About the corpus</p>
+          <h2>Cited, genericized, engagement-calibrated</h2>
+        </div>
+        <p class="section-heading__note">
+          What the entries are built from, and the honesty rules the collection holds itself to.
+        </p>
+      </div>
+
+      <div class="corpus__grid">
+        <div class="corpus-card">
+          <h3>Provenance</h3>
+          <ul class="convention-list">
+            <li><strong>{siteMeta.skillCount} skills</strong> - curated original work, community contributions, and vendored foundation skills, each keeping its own license terms.</li>
+            <li><strong>{siteMeta.vulnClassCount} vulnerability classes</strong> with a disclosed-report pattern library, {formatNumber(siteMeta.citedReportCount)} cited public reports in total.</li>
+            <li><strong>{siteMeta.engagementCount} authorized engagements</strong> drove development; details are redacted to shape only.</li>
+          </ul>
+        </div>
+        <div class="corpus-card">
+          <h3>Construction rules</h3>
+          <ul class="convention-list">
+            <li><strong>Never verbatim.</strong> Reports are copyrighted by their authors - patterns are distilled, targets genericized, citations kept public.</li>
+            <li><strong>Publicly auditable.</strong> Every cited report stays clickable and verified; report counts reconcile to what is actually cited.</li>
+            <li><strong>Operator-owned curation.</strong> Tooling drafts candidates; a human curates, confirms each technique at the source, and owns the result.</li>
+          </ul>
+        </div>
+        <div class="corpus-card">
+          <h3>Authorized scope, always</h3>
+          <ul class="convention-list">
+            <li><strong>Deny-wins scope.</strong> An asset is tested only after a deterministic scope check passes - out-of-scope stops the run.</li>
+            <li><strong>Proof before claims.</strong> Findings pass a validation gate (out-of-band where blind) before anything ships.</li>
+            <li><strong>Remediable output.</strong> The deliverable is a reproducible report for the defending team, not a damage trail.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="home-faq" id="faq">
+    <div class="wrap">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">FAQ</p>
+          <h2>About this directory</h2>
+        </div>
+        <p class="section-heading__note">Short answers to the questions that come up first.</p>
+      </div>
+      <div class="faq-list faq-list--wide">
+        {
+          faq.map((item, index) => (
+            <details class="faq-item" open={index === 0}>
+              <summary>
+                {item.question}
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </summary>
+              <p>{item.answer}</p>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const directory = document.querySelector("[data-directory]");
+  if (directory) {
+    const input = directory.querySelector("[data-search-input]");
+    const cards = Array.from(directory.querySelectorAll("[data-entry-card]")).filter(
+      (card) => card instanceof HTMLElement,
+    );
+    const typeChips = Array.from(directory.querySelectorAll("[data-filter-type]")).filter(
+      (chip) => chip instanceof HTMLButtonElement,
+    );
+    const categoryChips = Array.from(directory.querySelectorAll("[data-filter-category]")).filter(
+      (chip) => chip instanceof HTMLButtonElement,
+    );
+    const count = directory.querySelector("[data-result-count]");
+    const empty = directory.querySelector("[data-empty-state]");
+    const clear = directory.querySelector("[data-clear-filters]");
+    const params = new URLSearchParams(window.location.search);
+
+    let category = params.get("category") || "all";
+    if (!categoryChips.some((chip) => chip.dataset.filterCategory === category)) category = "all";
+    let type = params.get("type") || "all";
+    if (!typeChips.some((chip) => chip.dataset.filterType === type)) type = "all";
+    let query = params.get("q") || "";
+    if (input instanceof HTMLInputElement) input.value = query;
+
+    const total = cards.length;
+
+    const apply = (syncUrl = false) => {
+      const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
+      let visible = 0;
+      for (const card of cards) {
+        const haystack = card.dataset.search || "";
+        const matchesQuery = tokens.every((token) => haystack.includes(token));
+        const matchesCategory = category === "all" || card.dataset.category === category;
+        const matchesType = type === "all" || card.dataset.type === type;
+        const show = matchesQuery && matchesCategory && matchesType;
+        card.hidden = !show;
+        if (show) visible += 1;
+      }
+      for (const chip of categoryChips) {
+        const active = chip.dataset.filterCategory === category;
+        chip.classList.toggle("is-active", active);
+        chip.setAttribute("aria-pressed", String(active));
+      }
+      for (const chip of typeChips) {
+        const active = chip.dataset.filterType === type;
+        chip.classList.toggle("is-active", active);
+        chip.setAttribute("aria-pressed", String(active));
+      }
+      if (count) count.textContent = `${visible} of ${total} entries`;
+      if (empty instanceof HTMLElement) empty.hidden = visible !== 0;
+
+      if (syncUrl) {
+        const next = new URLSearchParams();
+        if (query.trim()) next.set("q", query.trim());
+        if (type !== "all") next.set("type", type);
+        if (category !== "all") next.set("category", category);
+        const search = next.toString();
+        window.history.replaceState(null, "", `${window.location.pathname}${search ? `?${search}` : ""}`);
+      }
+    };
+
+    input?.addEventListener("input", () => {
+      if (!(input instanceof HTMLInputElement)) return;
+      query = input.value;
+      apply(true);
+    });
+
+    for (const chip of categoryChips) {
+      chip.addEventListener("click", () => {
+        category = chip.dataset.filterCategory || "all";
+        apply(true);
+      });
+    }
+
+    for (const chip of typeChips) {
+      chip.addEventListener("click", () => {
+        type = chip.dataset.filterType || "all";
+        apply(true);
+      });
+    }
+
+    clear?.addEventListener("click", () => {
+      query = "";
+      category = "all";
+      type = "all";
+      if (input instanceof HTMLInputElement) {
+        input.value = "";
+        input.focus();
+      }
+      apply(true);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      const target = event.target;
+      const typing =
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+      if (event.key === "/" && !typing) {
+        event.preventDefault();
+        if (input instanceof HTMLInputElement) input.focus();
+      } else if (event.key === "Escape" && document.activeElement === input) {
+        query = "";
+        if (input instanceof HTMLInputElement) input.value = "";
+        apply(true);
+      }
+    });
+
+    apply(false);
+  }
+</script>

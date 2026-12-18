@@ -1,0 +1,110 @@
+---
+import type { Entry } from "../lib/types";
+
+interface Props {
+  entry: Entry;
+}
+
+const { entry } = Astro.props;
+
+const payload = JSON.stringify({
+  markdown: entry.raw,
+  filename: `${entry.slug}.md`,
+}).replace(/</g, "\\u003c");
+---
+
+<div class="actions">
+  <button class="btn btn--primary" type="button" data-copy-btn>
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <rect x="5" y="5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+      <path d="M11 3.5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+    </svg>
+    Copy Markdown
+  </button>
+  <button class="btn btn--ghost" type="button" data-download-btn>
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+    </svg>
+    Download .md
+  </button>
+  <span class="actions__status" role="status" aria-live="polite" data-action-status></span>
+</div>
+
+<script type="application/json" id="entry-source" is:inline set:html={payload}></script>
+
+<script>
+  const source = document.getElementById("entry-source");
+  const status = document.querySelector("[data-action-status]");
+  const copyButton = document.querySelector("[data-copy-btn]");
+  const downloadButton = document.querySelector("[data-download-btn]");
+
+  let payload: { markdown: string; filename: string } | null = null;
+  if (source && source.textContent) {
+    try {
+      payload = JSON.parse(source.textContent) as { markdown: string; filename: string };
+    } catch {
+      payload = null;
+    }
+  }
+
+  let statusTimer = 0;
+  const announce = (message = "") => {
+    if (!status) return;
+    status.textContent = message;
+    window.clearTimeout(statusTimer);
+    statusTimer = window.setTimeout(() => {
+      status.textContent = "";
+    }, 2400);
+  };
+
+  const copyText = async (text = "") => {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return;
+      } catch {
+        // Fall through to the selection-based fallback below.
+      }
+    }
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    // Deliberate legacy fallback for non-secure contexts where the
+    // async clipboard API is unavailable.
+    const copied = document.execCommand("copy");
+    area.remove();
+    if (!copied) throw new Error("Copy command unavailable");
+  };
+
+  if (copyButton) {
+    copyButton.addEventListener("click", async () => {
+      if (!payload) return;
+      try {
+        await copyText(payload.markdown);
+        announce("Copied to clipboard");
+      } catch {
+        announce("Copy failed. Select the guide text instead.");
+      }
+    });
+  }
+
+  if (downloadButton) {
+    downloadButton.addEventListener("click", () => {
+      if (!payload) return;
+      const blob = new Blob([payload.markdown], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = payload.filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      announce(`Downloaded ${payload.filename}`);
+    });
+  }
+</script>

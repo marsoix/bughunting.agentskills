@@ -1,0 +1,74 @@
+[
+  {
+    "id": "web-api",
+    "label": "Web & API",
+    "shortLabel": "Web",
+    "accent": "#b45309",
+    "blurb": "Core web and API vulnerability classes, from XSS and SQLi to business logic.",
+    "intro": "The classic bug-hunting ground: per-class detection patterns for cross-site scripting, injection, broken access control, cross-origin mistakes, and API misuse, each curated from publicly disclosed reports and kept current with modern single-page and API-first architectures. These skills pair detection order with proof contracts - what counts as a real finding versus noise - so a hunt ends with something a triager can reproduce.",
+    "count": 21
+  },
+  {
+    "id": "platform-stack",
+    "label": "Platforms & Stacks",
+    "shortLabel": "Stacks",
+    "accent": "#0f766e",
+    "blurb": "Stack-specific hunting for Next.js, Node.js, Laravel, Spring Boot, ASP.NET and SharePoint.",
+    "intro": "Framework and server-stack hunting: the same vulnerability classes land differently in Next.js rehydration, Node.js deserialization, Laravel bindings, Spring Boot actuators, ASP.NET validators, and on-prem SharePoint farms. These skills encode the per-stack fingerprints, misconfiguration defaults, and bypass shapes that only apply when you know what the target is built on.",
+    "count": 6
+  },
+  {
+    "id": "auth-identity",
+    "label": "Auth & Identity",
+    "shortLabel": "Auth",
+    "accent": "#9f1239",
+    "blurb": "Session, token, SSO and identity-provider attack surfaces, including Okta and Entra.",
+    "intro": "Authentication, session handling, and federated identity: account takeover, OAuth and SAML flows, JWT crypto flaws, MFA and captcha bypasses, password-reset weaknesses, and post-credential escalation in enterprise identity providers such as Okta and Microsoft Entra. Findings here chain hard - a small token flaw often becomes full account takeover.",
+    "count": 14
+  },
+  {
+    "id": "exploit-research",
+    "label": "Exploit Research",
+    "shortLabel": "Exploit",
+    "accent": "#b91c1c",
+    "blurb": "RCE, SSTI, deserialization, XXE, race conditions and deep injection research.",
+    "intro": "The high-severity craft: remote code execution, server-side template injection, insecure deserialization, file upload chains, XML entities, request smuggling, host-header and cache-poisoning tricks, and race conditions. Each skill is built around an out-of-band confirmation gate - the payload is only real when the evidence comes back - and around the false-positive shapes that get findings rejected.",
+    "count": 12
+  },
+  {
+    "id": "cloud-infra",
+    "label": "Cloud & Infrastructure",
+    "shortLabel": "Cloud",
+    "accent": "#0369a1",
+    "blurb": "Cloud misconfigurations, Kubernetes, CI/CD, IAM depth, TLS and appliance CVE chains.",
+    "intro": "Perimeter and platform infrastructure: cloud bucket and IAM misconfigurations, Kubernetes exposure, CI/CD pipeline injection, TLS and network-layer weaknesses, and current CVE chains for vCenter and SSL-VPN appliances. These skills lean on vendor advisories and public postmortems, and they carry the escalation paths that turn a foothold into an estate.",
+    "count": 7
+  },
+  {
+    "id": "recon-osint",
+    "label": "Recon & OSINT",
+    "shortLabel": "Recon",
+    "accent": "#0e7490",
+    "blurb": "Attack-surface mapping, subdomain takeover, source leaks and open-source intelligence.",
+    "intro": "Everything before the first payload: subdomain enumeration and takeover checks, attack-surface ranking, SPA and shadow-API discovery, source-code leaks, supply-chain recon, and the OSINT methodology that keeps an engagement inside scope. These skills are also where triage starts - scope is resolved deterministically before any request is sent.",
+    "count": 12
+  },
+  {
+    "id": "ai-emerging",
+    "label": "AI, Mobile & Web3",
+    "shortLabel": "Emerging",
+    "accent": "#7c3aed",
+    "blurb": "LLM and RAG abuse, mobile red-team pipelines, Web3 and meme-coin auditing.",
+    "intro": "Newer target classes: LLM prompt injection and agent abuse, RAG and vector-store poisoning, mobile red-team pipelines for Android and iOS, and Web3 plus meme-coin auditing. The discipline is the same as everywhere else - authorized scope, reproducible evidence, honest severity - applied to surfaces whose security norms are still being written.",
+    "count": 7
+  },
+  {
+    "id": "ops-methodology",
+    "label": "Methodology, Reporting & Triage",
+    "shortLabel": "Method",
+    "accent": "#475569",
+    "blurb": "Hunting methodology, red-team mindset, evidence hygiene, validation and report writing.",
+    "intro": "The operating system around the hunting: five-phase methodology, red-team discipline, the seven-question triage gate, out-of-band validation, evidence and PII hygiene, platform-aware report writing, and mid-engagement detection awareness. These are the skills that separate a reproducible, remediable finding a program pays for from a noisy submission it does not.",
+    "count": 25
+  }
+]

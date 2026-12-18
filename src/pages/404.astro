@@ -1,0 +1,40 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { categories } from "../lib/data";
+
+const site = Astro.site ?? new URL("https://security.agentskillsmd.online");
+const title = "Page not found · Security Skills Directory";
+const description =
+  "That page is not in the directory. Browse all security and bug-hunting agent skills or start from a domain.";
+
+const jsonLd: Record<string, unknown>[] = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: title,
+    description,
+    url: new URL("/404", site).href,
+    inLanguage: "en-US",
+    isPartOf: { "@type": "WebSite", name: "Security Skills Directory", url: site.href },
+  },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+  <div class="wrap page page--404">
+    <p class="eyebrow">404</p>
+    <h1>That path isn't in the directory.</h1>
+    <p class="page-hero__lede">
+      The page may have moved, or the entry name might be spelled differently. Try the full index or
+      jump into a domain.
+    </p>
+    <div class="hero__actions">
+      <a class="btn btn--primary" href="/">Browse all entries</a>
+      {
+        categories.slice(0, 3).map((category) => (
+          <a class="btn btn--ghost" href={`/category/${category.id}/`}>{category.label}</a>
+        ))
+      }
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,260 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import CategoryBadge from "../../components/CategoryBadge.astro";
+import CopyActions from "../../components/CopyActions.astro";
+import EntryCard from "../../components/EntryCard.astro";
+import ScopeNote from "../../components/ScopeNote.astro";
+import { commands, getCommands, getSkills } from "../../lib/data";
+import { buildFaq } from "../../lib/faq";
+import { extractHeadings, renderMarkdown } from "../../lib/markdown";
+import { formatNumber, metaDescription } from "../../lib/format";
+import type { Command } from "../../lib/types";
+
+export function getStaticPaths() {
+  return commands.map((command) => ({
+    params: { slug: command.slug },
+    props: { command },
+  }));
+}
+
+interface Props {
+  command: Command;
+}
+
+const { command } = Astro.props;
+const site = Astro.site ?? new URL("https://security.agentskillsmd.online");
+const canonical = new URL(`/commands/${command.slug}/`, site).href;
+
+const docsHtml = renderMarkdown(command.docs, "docs-");
+const faq = buildFaq(command);
+const related = getSkills(command.related);
+const relatedCommands = getCommands(command.relatedCommands);
+
+const docsHeadings = extractHeadings(command.docs, "docs-")
+  .filter((heading) => heading.depth === 2)
+  .slice(0, 8);
+
+const title = `${command.displayTitle} command · ${command.categoryLabel} workflow · Security Skills Directory`;
+const description = metaDescription(
+  command.useCase ||
+    command.description ||
+    `${command.displayTitle} is a bug-hunting slash command in the ${command.categoryLabel} domain. Read the workflow, copy the markdown or download the .md file.`,
+);
+
+const jsonLd: Record<string, unknown>[] = [
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Directory", item: site.href },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: command.categoryLabel,
+        item: new URL(`/category/${command.category}/`, site).href,
+      },
+      { "@type": "ListItem", position: 3, name: `${command.displayTitle} command`, item: canonical },
+    ],
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: `${command.displayTitle} bug-hunting slash command`,
+    description: command.description,
+    url: canonical,
+    mainEntityOfPage: canonical,
+    inLanguage: "en-US",
+    dateModified: new Date().toISOString().slice(0, 10),
+    author: { "@type": "Organization", name: "Security Skills Directory", url: site.href },
+    publisher: { "@type": "Organization", name: "Security Skills Directory", url: site.href },
+    isPartOf: { "@type": "WebSite", name: "Security Skills Directory", url: site.href },
+    about: { "@type": "Thing", name: `${command.displayTitle} engagement workflow` },
+    keywords: [
+      command.name,
+      command.slug,
+      command.categoryLabel,
+      "slash command",
+      "bug bounty",
+      "agent skill",
+    ].join(", "),
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} ogType="article">
+  <div class="wrap page page--detail">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Directory</a>
+      <span aria-hidden="true">/</span>
+      <a href={`/category/${command.category}/`}>{command.categoryLabel}</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{command.name}</span>
+    </nav>
+
+    <header class="entry-hero">
+      <div class="entry-hero__main">
+        <div class="entry-hero__badges">
+          <CategoryBadge category={command.category} label={command.categoryLabel} />
+          <span class="type-badge type-badge--command">command</span>
+          <span class="badge badge--plain">slash command</span>
+        </div>
+        <h1 class="entry-hero__title">
+          <span class="entry-hero__slash" aria-hidden="true">/</span>{command.slug}
+        </h1>
+        <p class="entry-hero__desc">{command.description}</p>
+        <ul class="entry-hero__meta" aria-label="Command facts">
+          <li>Single-file workflow</li>
+          <li>{formatNumber(command.wordCount)} words documented</li>
+          <li>{command.categoryLabel} domain</li>
+        </ul>
+      </div>
+      <CopyActions entry={command} />
+    </header>
+
+    <section class="snapshot-strip" aria-label="Command snapshot">
+      <div class="snapshot-strip__cell">
+        <span class="snapshot-strip__label">Domain</span>
+        <a class="snapshot-strip__value snapshot-strip__link" href={`/category/${command.category}/`}>
+          {command.categoryLabel}
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+      <div class="snapshot-strip__cell snapshot-strip__cell--wide">
+        <span class="snapshot-strip__label">What it does</span>
+        <p class="snapshot-strip__value">{command.useCase}</p>
+      </div>
+      <div class="snapshot-strip__cell">
+        <span class="snapshot-strip__label">Type</span>
+        <p class="snapshot-strip__value">Slash command</p>
+      </div>
+      <div class="snapshot-strip__cell">
+        <span class="snapshot-strip__label">Word count</span>
+        <p class="snapshot-strip__value">{formatNumber(command.wordCount)}</p>
+      </div>
+    </section>
+
+    <div class="detail-grid">
+      <div class="detail-main">
+        <section class="content-section" id="workflow" aria-labelledby="workflow-heading">
+          <div class="content-section__head">
+            <p class="eyebrow">Workflow</p>
+            <h2 id="workflow-heading">How {command.name} runs</h2>
+            <p class="content-section__note">
+              The full command definition: preconditions, steps, delegation rules and outputs -
+              exactly what your agent reads.
+            </p>
+          </div>
+          <article class="prose" set:html={docsHtml} />
+        </section>
+
+        <section class="content-section" id="faq" aria-labelledby="faq-heading">
+          <div class="content-section__head">
+            <p class="eyebrow">FAQ</p>
+            <h2 id="faq-heading">Using {command.name}</h2>
+          </div>
+          <div class="faq-list">
+            {
+              faq.map((item, index) => (
+                <details class="faq-item" open={index === 0}>
+                  <summary>
+                    {item.question}
+                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                      <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </summary>
+                  <p>{item.answer}</p>
+                </details>
+              ))
+            }
+          </div>
+        </section>
+
+        {
+          related.length > 0 && (
+            <section class="content-section" id="related" aria-labelledby="related-heading">
+              <div class="content-section__head">
+                <p class="eyebrow">Keep going</p>
+                <h2 id="related-heading">Skills {command.name} routes to</h2>
+              </div>
+              <div class="entry-grid entry-grid--related">
+                {related.map((item) => <EntryCard entry={item} compact />)}
+              </div>
+            </section>
+          )
+        }
+
+        {
+          relatedCommands.length > 0 && (
+            <section class="content-section" id="commands" aria-labelledby="commands-heading">
+              <div class="content-section__head">
+                <p class="eyebrow">Workflows</p>
+                <h2 id="commands-heading">Sibling commands</h2>
+              </div>
+              <div class="command-grid command-grid--detail">
+                {relatedCommands.map((item) => (
+                  <a class="command-card" href={`/commands/${item.slug}/`}>
+                    <span class="command-card__name">{item.name}</span>
+                    <span class="command-card__desc">{item.useCase}</span>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )
+        }
+      </div>
+
+      <aside class="detail-aside" aria-label="Command details">
+        <div class="aside-card">
+          <h2>Snapshot</h2>
+          <dl class="snapshot">
+            <div><dt>Domain</dt><dd>{command.categoryLabel}</dd></div>
+            <div><dt>Entry type</dt><dd>Slash command</dd></div>
+            <div><dt>Invocation</dt><dd>{command.name}</dd></div>
+            <div><dt>Word count</dt><dd>{formatNumber(command.wordCount)}</dd></div>
+            <div><dt>Source file</dt><dd>{command.slug}.md</dd></div>
+          </dl>
+        </div>
+
+        <ScopeNote name={`The ${command.name} command`} />
+
+        <div class="aside-card">
+          <h2>Included files</h2>
+          <ul class="file-list">
+            {
+              command.files.map((file) => (
+                <li>
+                  <code>{file.path}</code>
+                  <span>{file.kind}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+
+        {
+          docsHeadings.length > 0 && (
+            <nav class="aside-card" aria-label="On this page">
+              <h2>On this page</h2>
+              <ul class="toc">
+                {docsHeadings.map((heading) => (
+                  <li><a href={`#${heading.id}`}>{heading.text}</a></li>
+                ))}
+                <li><a href="#faq">Using {command.name}</a></li>
+                {related.length > 0 && <li><a href="#related">Routed skills</a></li>}
+              </ul>
+            </nav>
+          )
+        }
+      </aside>
+    </div>
+  </div>
+</BaseLayout>

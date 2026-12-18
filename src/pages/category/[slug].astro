@@ -1,0 +1,141 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import EntryCard from "../../components/EntryCard.astro";
+import { categories, commandsInCategory, skillsInCategory } from "../../lib/data";
+import { compactNumber, formatNumber, metaDescription, pluralize } from "../../lib/format";
+import type { Category } from "../../lib/types";
+
+export function getStaticPaths() {
+  return categories.map((category) => ({
+    params: { slug: category.id },
+    props: { category },
+  }));
+}
+
+interface Props {
+  category: Category;
+}
+
+const { category } = Astro.props;
+const site = Astro.site ?? new URL("https://security.agentskillsmd.online");
+const skills = skillsInCategory(category.id);
+const commands = commandsInCategory(category.id);
+const entries = [...skills, ...commands];
+const totalFiles = entries.reduce((sum, entry) => sum + entry.fileCount, 0);
+const totalWords = entries.reduce((sum, entry) => sum + entry.wordCount, 0);
+const citedReports = skills.reduce(
+  (sum, skill) => sum + (skill.reportCount ?? 0),
+  0,
+);
+const canonical = new URL(`/category/${category.id}/`, site).href;
+
+const title = `${category.label} security skills · Security Skills Directory`;
+const description = metaDescription(
+  `${category.blurb} Browse ${pluralize(category.count, "entry")} in the ${category.label} domain - guides, snapshots and copyable markdown.`,
+);
+
+const jsonLd: Record<string, unknown>[] = [
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Directory", item: site.href },
+      { "@type": "ListItem", position: 2, name: category.label, item: canonical },
+    ],
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: `${category.label} security skills`,
+    description: category.intro,
+    url: canonical,
+    inLanguage: "en-US",
+    isPartOf: { "@type": "WebSite", name: "Security Skills Directory", url: site.href },
+    mainEntity: {
+      "@type": "ItemList",
+      name: `${category.label} security and bug-hunting entries`,
+      numberOfItems: entries.length,
+      itemListElement: entries.map((entry, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: entry.name,
+        description: entry.description,
+        url: new URL(entry.type === "skill" ? `/skills/${entry.slug}/` : `/commands/${entry.slug}/`, site).href,
+      })),
+    },
+  },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <div class="wrap page">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Directory</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{category.label}</span>
+    </nav>
+
+    <header class="page-hero page-hero--category" data-accent={category.id}>
+      <p class="eyebrow">
+        <span class="eyebrow__rule" aria-hidden="true"></span>
+        Domain
+      </p>
+      <h1>{category.label}</h1>
+      <p class="page-hero__lede">{category.intro}</p>
+      <p class="page-hero__meta">
+        {pluralize(skills.length, "skill")}
+        {commands.length > 0 && ` · ${pluralize(commands.length, "command")}`} ·{" "}
+        {formatNumber(totalFiles)} bundled files · {compactNumber(totalWords)} words
+        {citedReports > 0 && ` · ${formatNumber(citedReports)} cited reports`}
+      </p>
+    </header>
+
+    <div class="section-heading section-heading--compact">
+      <div>
+        <p class="eyebrow">Index</p>
+        <h2>All {category.label} skills</h2>
+      </div>
+      <p class="section-heading__note">{category.blurb}</p>
+    </div>
+
+    <div class="entry-grid">
+      {skills.map((skill) => <EntryCard entry={skill} />)}
+    </div>
+
+    {
+      commands.length > 0 && (
+        <div class="command-section">
+          <div class="section-heading section-heading--compact">
+            <div>
+              <p class="eyebrow">Workflows</p>
+              <h2>{category.label} slash commands</h2>
+            </div>
+          </div>
+          <div class="command-grid">
+            {commands.map((command) => (
+              <a class="command-card" href={`/commands/${command.slug}/`}>
+                <span class="command-card__name">{command.name}</span>
+                <span class="command-card__desc">{command.useCase}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      )
+    }
+
+    <nav class="discipline-nav" aria-label="Other domains">
+      <p class="eyebrow">Keep exploring</p>
+      <div class="filter-row">
+        {
+          categories
+            .filter((other) => other.id !== category.id)
+            .map((other) => (
+              <a class="chip" href={`/category/${other.id}/`}>
+                {other.label} <span>{other.count}</span>
+              </a>
+            ))
+        }
+      </div>
+    </nav>
+  </div>
+</BaseLayout>

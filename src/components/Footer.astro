@@ -1,0 +1,56 @@
+---
+import { categories, corpus, siteMeta } from "../lib/data";
+import BrandMark from "./BrandMark.astro";
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="site-footer__grid">
+      <div class="site-footer__brand">
+        <a class="brand brand--footer" href="/">
+          <span class="brand__mark"><BrandMark size={24} /></span>
+          <span class="brand__text">security<span class="brand__domain">.agentskillsmd.online</span></span>
+        </a>
+        <p class="site-footer__tagline">
+          A static directory of {siteMeta.skillCount} security and bug-hunting agent skills and{" "}
+          {siteMeta.commandCount} slash commands. Read the guide, copy the markdown, put it to work -
+          inside authorized scope.
+        </p>
+      </div>
+
+      <nav class="site-footer__col" aria-label="Domains">
+        <h2>Domains</h2>
+        {
+          categories.map((category) => (
+            <a href={`/category/${category.id}/`}>
+              {category.label} <span class="site-footer__count">{category.count}</span>
+            </a>
+          ))
+        }
+      </nav>
+
+      <nav class="site-footer__col" aria-label="Reference">
+        <h2>Reference</h2>
+        <a href="/">All entries</a>
+        <a href="/#commands">Slash commands</a>
+        <a href="/#corpus">About the corpus</a>
+        <a href="/#faq">Directory FAQ</a>
+        <a href="https://agentskillsmd.online">agentskillsmd.online</a>
+      </nav>
+    </div>
+
+    <div class="site-footer__bottom">
+      <p>© {year} security.agentskillsmd.online</p>
+      <p>
+        Skill content compiled from the {corpus.attribution.collection} collection by{" "}
+        {corpus.attribution.author} · code {corpus.attribution.codeLicense} · content{" "}
+        {corpus.attribution.contentLicense}
+      </p>
+      <p>
+        A security subdomain of <a href="https://agentskillsmd.online">agentskillsmd.online</a>
+      </p>
+    </div>
+  </div>
+</footer>

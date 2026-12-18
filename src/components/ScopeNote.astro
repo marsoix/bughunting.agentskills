@@ -1,0 +1,21 @@
+---
+/**
+ * Concise authorized-scope / defensive-triage note shown on detail pages.
+ * No hype, no how-to: just the engagement frame the collection assumes.
+ */
+interface Props {
+  name: string;
+}
+
+const { name } = Astro.props;
+---
+
+<aside class="aside-card scope-card" aria-label="Authorized use">
+  <h2>Authorized use</h2>
+  <p class="aside-note">
+    {name} assumes a written authorization basis: an in-scope bug-bounty program, a signed
+    engagement letter, or infrastructure you own. Scope is enforced deny-wins before any request is
+    sent, and findings pass a validation gate before reporting - the deliverable is a reproducible,
+    remediable finding for the defending team, not a damage trail.
+  </p>
+</aside>

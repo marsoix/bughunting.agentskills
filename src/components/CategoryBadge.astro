@@ -1,0 +1,15 @@
+---
+import type { CategoryId } from "../lib/types";
+
+interface Props {
+  category: CategoryId;
+  label: string;
+}
+
+const { category, label } = Astro.props;
+---
+
+<span class={`badge badge--${category}`}>
+  <span class="badge__dot" aria-hidden="true"></span>
+  {label}
+</span>

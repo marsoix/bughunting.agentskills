@@ -1,0 +1,83 @@
+{
+  "provenance": [
+    {
+      "label": "Original / personally-curated skills",
+      "count": 58,
+      "key": "originalSkills"
+    },
+    {
+      "label": "Community-contributed skills (v3)",
+      "count": 20,
+      "key": "communitySkills"
+    },
+    {
+      "label": "Vendored foundation skills",
+      "count": 8,
+      "key": "vendoredSkills"
+    },
+    {
+      "label": "Vendored slash commands",
+      "count": 12,
+      "key": "vendoredCommands"
+    }
+  ],
+  "constraints": [
+    {
+      "lead": "HackerOne carries the value",
+      "detail": "Public GraphQL gives full metadata; each report"
+    },
+    {
+      "lead": "Bugcrowd is metadata-only",
+      "detail": "CrowdStream exposes program/priority/target/researcher"
+    },
+    {
+      "lead": "Intigriti has no public feed",
+      "detail": "(disclosure is approval-gated)."
+    },
+    {
+      "lead": "Never verbatim",
+      "detail": "Reports are copyrighted by their authors; the repo distills"
+    },
+    {
+      "lead": "Rate-limited, resumable, personal-research scale",
+      "detail": "No official bulk API exists."
+    }
+  ],
+  "engagements": [
+    {
+      "id": 1,
+      "period": "2026 Q2",
+      "type": "WAPT (bug-bounty mode)",
+      "region": "Europe",
+      "stackClass": "Internet-exposed on-prem CMS farm, EoL since 2023",
+      "findings": {
+        "critical": 3,
+        "high": 0,
+        "medium": 2,
+        "low": 6
+      },
+      "skillsNote": "3 new + 2 extended"
+    },
+    {
+      "id": 2,
+      "period": "2026 Q2",
+      "type": "External red-team",
+      "region": "Asia",
+      "stackClass": "Mobile-heavy external surface + cloud identity fabric",
+      "findings": {
+        "critical": 2,
+        "high": 4,
+        "medium": 5,
+        "low": 3
+      },
+      "skillsNote": "4 new + 1 extended"
+    }
+  ],
+  "engagementNote": "Client specifics are redacted per signed SoWs / NDAs; only engagement shape is recorded.",
+  "attribution": {
+    "collection": "Claude-BugHunter",
+    "author": "Sachin Sharma",
+    "codeLicense": "MIT",
+    "contentLicense": "CC BY 4.0"
+  }
+}

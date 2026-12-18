@@ -1,0 +1,316 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import CategoryBadge from "../../components/CategoryBadge.astro";
+import CopyActions from "../../components/CopyActions.astro";
+import EntryCard from "../../components/EntryCard.astro";
+import ScopeNote from "../../components/ScopeNote.astro";
+import { getCommands, getSkills, siteMeta, skills } from "../../lib/data";
+import { buildFaq } from "../../lib/faq";
+import { extractHeadings, renderMarkdown } from "../../lib/markdown";
+import { formatNumber, metaDescription, pluralize } from "../../lib/format";
+import type { Skill } from "../../lib/types";
+
+export function getStaticPaths() {
+  return skills.map((skill) => ({
+    params: { slug: skill.slug },
+    props: { skill },
+  }));
+}
+
+interface Props {
+  skill: Skill;
+}
+
+const { skill } = Astro.props;
+const site = Astro.site ?? new URL("https://security.agentskillsmd.online");
+const canonical = new URL(`/skills/${skill.slug}/`, site).href;
+
+const guideHtml = skill.guide ? renderMarkdown(skill.guide, "guide-") : null;
+const docsHtml = renderMarkdown(skill.docs, "docs-");
+const faq = buildFaq(skill);
+const related = getSkills(skill.related);
+const relatedCommands = getCommands(skill.relatedCommands);
+
+const guideHeadings = skill.guide
+  ? extractHeadings(skill.guide, "guide-").filter((heading) => heading.depth === 2)
+  : [];
+const docsHeadings = extractHeadings(skill.docs, "docs-")
+  .filter((heading) => heading.depth === 2)
+  .slice(0, 8);
+
+const title = `${skill.displayTitle} · ${skill.categoryLabel} security skill · Security Skills Directory`;
+const description = metaDescription(
+  skill.useCase ||
+    skill.description ||
+    `${skill.displayTitle} is a security agent skill in the ${skill.categoryLabel} domain. Read the guide, copy the markdown or download the .md file.`,
+);
+
+const jsonLd: Record<string, unknown>[] = [
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Directory", item: site.href },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: skill.categoryLabel,
+        item: new URL(`/category/${skill.category}/`, site).href,
+      },
+      { "@type": "ListItem", position: 3, name: skill.displayTitle, item: canonical },
+    ],
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: `${skill.displayTitle} security agent skill`,
+    description: skill.description,
+    url: canonical,
+    mainEntityOfPage: canonical,
+    inLanguage: "en-US",
+    dateModified: siteMeta.generatedAt,
+    license: "https://creativecommons.org/licenses/by/4.0/",
+    creditText: `Curated from the Claude-BugHunter collection by Sachin Sharma (content CC BY 4.0)`,
+    author: { "@type": "Organization", name: "Security Skills Directory", url: site.href },
+    publisher: { "@type": "Organization", name: "Security Skills Directory", url: site.href },
+    isPartOf: { "@type": "WebSite", name: "Security Skills Directory", url: site.href },
+    about: {
+      "@type": "Thing",
+      name: skill.vulnClass
+        ? `${skill.vulnClass} vulnerability class`
+        : `${skill.displayTitle} security skill`,
+    },
+    keywords: [
+      skill.name,
+      skill.displayTitle,
+      skill.vulnClass ?? "",
+      skill.categoryLabel,
+      "agent skill",
+      "bug bounty",
+      "SKILL.md",
+    ]
+      .filter(Boolean)
+      .join(", "),
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} ogType="article">
+  <div class="wrap page page--detail">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">Directory</a>
+      <span aria-hidden="true">/</span>
+      <a href={`/category/${skill.category}/`}>{skill.categoryLabel}</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{skill.name}</span>
+    </nav>
+
+    <header class="entry-hero">
+      <div class="entry-hero__main">
+        <div class="entry-hero__badges">
+          <CategoryBadge category={skill.category} label={skill.categoryLabel} />
+          <span class="type-badge type-badge--skill">skill</span>
+          {skill.vulnClass && <span class="badge badge--plain">{skill.vulnClass}</span>}
+          {skill.reportCount !== null && skill.reportCount > 0 && (
+            <span class="badge badge--plain">{pluralize(skill.reportCount, "cited report")}</span>
+          )}
+        </div>
+        <h1 class="entry-hero__title">{skill.name}</h1>
+        <p class="entry-hero__desc">{skill.description}</p>
+        <ul class="entry-hero__meta" aria-label="Skill facts">
+          <li>{pluralize(skill.fileCount, "file")} bundled</li>
+          <li>{formatNumber(skill.wordCount)} words documented</li>
+          <li>
+            {skill.guide
+              ? `Cited report library + SKILL.md`
+              : "SKILL.md"}
+          </li>
+        </ul>
+      </div>
+      <CopyActions entry={skill} />
+    </header>
+
+    <section class="snapshot-strip" aria-label="Skill snapshot">
+      <div class="snapshot-strip__cell">
+        <span class="snapshot-strip__label">Domain</span>
+        <a class="snapshot-strip__value snapshot-strip__link" href={`/category/${skill.category}/`}>
+          {skill.categoryLabel}
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+      <div class="snapshot-strip__cell snapshot-strip__cell--wide">
+        <span class="snapshot-strip__label">Key use case</span>
+        <p class="snapshot-strip__value">{skill.useCase}</p>
+      </div>
+      <div class="snapshot-strip__cell">
+        <span class="snapshot-strip__label">Cited reports</span>
+        <p class="snapshot-strip__value">{skill.reportCount ?? "—"}</p>
+      </div>
+      <div class="snapshot-strip__cell">
+        <span class="snapshot-strip__label">Word count</span>
+        <p class="snapshot-strip__value">{formatNumber(skill.wordCount)}</p>
+      </div>
+    </section>
+
+    <div class="detail-grid">
+      <div class="detail-main">
+        {
+          guideHtml && (
+            <section class="content-section" id="patterns" aria-labelledby="patterns-heading">
+              <div class="content-section__head">
+                <p class="eyebrow">Report library</p>
+                <h2 id="patterns-heading">Disclosed-report patterns</h2>
+                <p class="content-section__note">
+                  What the class looks like in real, publicly disclosed reports - each pattern
+                  distilled, targets genericized, citations kept public and auditable.
+                </p>
+              </div>
+              <article class="prose" set:html={guideHtml} />
+            </section>
+          )
+        }
+
+        <section class="content-section" id="technical" aria-labelledby="technical-heading">
+          <div class="content-section__head">
+            <p class="eyebrow">SKILL.md</p>
+            <h2 id="technical-heading">Technical guide</h2>
+            <p class="content-section__note">
+              The full skill definition: detection order, proof contracts, chain templates and
+              false-positive gates.
+            </p>
+          </div>
+          <article class="prose" set:html={docsHtml} />
+        </section>
+
+        <section class="content-section" id="faq" aria-labelledby="faq-heading">
+          <div class="content-section__head">
+            <p class="eyebrow">FAQ</p>
+            <h2 id="faq-heading">Using {skill.name}</h2>
+          </div>
+          <div class="faq-list">
+            {
+              faq.map((item, index) => (
+                <details class="faq-item" open={index === 0}>
+                  <summary>
+                    {item.question}
+                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                      <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </summary>
+                  <p>{item.answer}</p>
+                </details>
+              ))
+            }
+          </div>
+        </section>
+
+        {
+          related.length > 0 && (
+            <section class="content-section" id="related" aria-labelledby="related-heading">
+              <div class="content-section__head">
+                <p class="eyebrow">Keep going</p>
+                <h2 id="related-heading">Related {skill.categoryLabel} entries</h2>
+              </div>
+              <div class="entry-grid entry-grid--related">
+                {related.map((item) => <EntryCard entry={item} compact />)}
+              </div>
+            </section>
+          )
+        }
+
+        {
+          relatedCommands.length > 0 && (
+            <section class="content-section" id="commands" aria-labelledby="commands-heading">
+              <div class="content-section__head">
+                <p class="eyebrow">Workflows</p>
+                <h2 id="commands-heading">Commands that route here</h2>
+              </div>
+              <div class="command-grid command-grid--detail">
+                {relatedCommands.map((command) => (
+                  <a class="command-card" href={`/commands/${command.slug}/`}>
+                    <span class="command-card__name">{command.name}</span>
+                    <span class="command-card__desc">{command.useCase}</span>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )
+        }
+      </div>
+
+      <aside class="detail-aside" aria-label="Skill details">
+        <div class="aside-card">
+          <h2>Snapshot</h2>
+          <dl class="snapshot">
+            <div><dt>Domain</dt><dd>{skill.categoryLabel}</dd></div>
+            <div><dt>Entry type</dt><dd>Skill</dd></div>
+            {skill.vulnClass && <div><dt>Class</dt><dd>{skill.vulnClass}</dd></div>}
+            <div><dt>Bundled files</dt><dd>{skill.fileCount}</dd></div>
+            <div><dt>Word count</dt><dd>{formatNumber(skill.wordCount)}</dd></div>
+            <div><dt>SKILL.md</dt><dd>{formatNumber(skill.skillWordCount)} words</dd></div>
+            {skill.guide && <div><dt>Report library</dt><dd>{formatNumber(skill.guide.split(/\s+/).length)} words</dd></div>}
+            <div><dt>References</dt><dd>{skill.referenceCount}</dd></div>
+            {skill.reportCount !== null && <div><dt>Cited reports</dt><dd>{skill.reportCount}</dd></div>}
+          </dl>
+        </div>
+
+        <ScopeNote name={skill.name} />
+
+        {
+          skill.sources.length > 0 && (
+            <div class="aside-card">
+              <h2>Curated from</h2>
+              <ul class="source-list">
+                {skill.sources.map((source) => (
+                  <li>{source}</li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+
+        <div class="aside-card">
+          <h2>Included files</h2>
+          <ul class="file-list">
+            {
+              skill.files.map((file) => (
+                <li>
+                  <code>{file.path}</code>
+                  <span>{file.kind}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+
+        {
+          (guideHeadings.length > 0 || docsHeadings.length > 0) && (
+            <nav class="aside-card" aria-label="On this page">
+              <h2>On this page</h2>
+              <ul class="toc">
+                {guideHeadings.map((heading) => (
+                  <li><a href={`#${heading.id}`}>{heading.text}</a></li>
+                ))}
+                {docsHeadings.map((heading) => (
+                  <li><a class="toc__docs" href={`#${heading.id}`}>{heading.text}</a></li>
+                ))}
+                <li><a href="#faq">Using {skill.name}</a></li>
+                {related.length > 0 && <li><a href="#related">Related entries</a></li>}
+                {relatedCommands.length > 0 && <li><a href="#commands">Routing commands</a></li>}
+              </ul>
+            </nav>
+          )
+        }
+      </aside>
+    </div>
+  </div>
+</BaseLayout>
